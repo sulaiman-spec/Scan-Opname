@@ -23,6 +23,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1c2b21;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:40;max-width:92%;text-align:center}
 #dd{display:none;position:absolute;left:0;right:0;top:100%;max-height:50vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;z-index:8;box-shadow:0 8px 24px #0004}
 #dd div{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}#dd div:active{background:var(--line)}
+#mst{display:block;margin-top:6px;cursor:pointer}
 </style></head><body>
 <div class="bar"><img class="logo" alt="Agrinesia"><span>Scan Stock Opname RMPM</span></div>
 <div class="hero"><div class="lc"><img class="logo" alt="Agrinesia"></div><h1>Scan Item</h1><p>Site Makassar. Hitung teliti, catat setiap item.</p></div>
@@ -33,7 +34,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
   <div class="row"><button id="cam">Scan kamera</button><button class="g" onclick="$('ph').click()">Scan dari foto</button><input id="ph" type="file" accept="image/*" capture="environment" hidden></div>
   <label class="m" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="auto" style="width:auto"> Buka kamera otomatis setelah simpan</label>
   <div id="reader"></div><div id="reader2" hidden></div>
-  <div style="position:relative"><small>Atau pilih / ketik nama item</small><input id="q" autocomplete="off" placeholder="Ketuk untuk melihat daftar item"><div id="dd" role="listbox"></div></div>
+  <div style="position:relative"><small>Atau pilih / ketik nama item</small><input id="q" autocomplete="off" placeholder="Ketuk untuk melihat daftar item"><div id="dd" role="listbox"></div>
+   <small id="mst" class="m">Memuat daftar item...</small></div>
  </div>
  <div id="item" class="c" style="display:none">
   <div class="m" id="i-kat"></div><div class="big" id="i-kode"></div><div id="i-desc"></div>
@@ -44,10 +46,10 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border-bottom:1p
  <div class="c"><h2>Hitungan terakhir Anda</h2><div class="tw"><table><tbody id="rec"></tbody></table></div></div>
 </main>
 <script>
-/* ===== PENGATURAN: ubah API_KEY agar sama dengan di Code.gs ===== */
+/* ===== PENGATURAN: API_KEY harus sama persis dengan const API_KEY di Code.gs ===== */
 const EXEC_URL='https://script.google.com/macros/s/AKfycbwZYP_n7eHGx17HfgD-9iJHdW-8fpcpvg7x7Xo247C7SLv89g88tlerbk1Nb8uTTd0/exec';
 const API_KEY='OpnameMks1234567';
-/* ================================================================ */
+/* ================================================================================ */
 const LOGO='data:image/png;base64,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';
 document.querySelectorAll('img.logo').forEach(i=>i.src=LOGO);
 const $=id=>document.getElementById(id);let M=[],cur=null,qr=null,busy=false,via='MANUAL';
@@ -58,15 +60,29 @@ const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.s
 /* ---- komunikasi dengan Apps Script ---- */
 async function api(action,params){
  let r;
- if(action==='master'||action==='recent')r=await fetch(EXEC_URL+'?'+new URLSearchParams(Object.assign({api:action,key:API_KEY},params||{})));
- else r=await fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action,key:API_KEY},params||{}))});
- let j;try{j=await r.json()}catch(e){throw new Error('Server tidak menjawab dengan benar. Pastikan akses deployment = Anyone.')}
+ try{
+  if(action==='master'||action==='recent')r=await fetch(EXEC_URL+'?'+new URLSearchParams(Object.assign({api:action,key:API_KEY},params||{})));
+  else r=await fetch(EXEC_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:action,key:API_KEY},params||{}))});
+ }catch(e){throw new Error('Tidak bisa menghubungi Apps Script ('+(e.message||e)+'). Periksa sinyal. Jika sinyal bagus: di Deploy > Manage deployments pastikan Who has access = Anyone, lalu New version.')}
+ let j;try{j=await r.json()}catch(e){throw new Error('Jawaban server bukan data yang benar. Kemungkinan link /exec masih versi lama (belum New version) atau akses deployment bukan Anyone.')}
  if(!j.ok)throw new Error(j.error||'Gagal');return j.data}
 $('so').value=ls('so')||'SO-'+new Date().toISOString().slice(0,10).replace(/-/g,'');$('pt').value=ls('pt')||'';$('auto').checked=ls('auto')==='1';
 $('so').onchange=()=>{ls('so',$('so').value.trim());recent()};$('pt').onchange=()=>{ls('pt',$('pt').value.trim());recent()};$('auto').onchange=()=>ls('auto',$('auto').checked?'1':'0');
-(async()=>{try{const d=await api('master');M=d.items;ls('master',JSON.stringify(M))}catch(e){try{M=JSON.parse(ls('master')||'[]')}catch(x){M=[]}toast(M.length?'Offline: memakai daftar item tersimpan. ':'Gagal memuat master: '+(e.message||e),6000)}
- M.sort((a,b)=>a.desc.localeCompare(b.desc,'id'));if(!M.length)toast('Master kosong. Jalankan menu Stock Opname > Import master di spreadsheet.',6000)})();
-function showDD(){const q=$('q').value.trim().toLowerCase();const r=M.filter(i=>!q||(i.kode+' '+i.desc).toLowerCase().includes(q)).slice(0,150);
+/* ---- daftar item (master) ---- */
+async function loadMaster(){
+ const st=$('mst');st.style.color='';st.textContent='Memuat daftar item...';
+ let err=null;
+ try{const d=await api('master');M=Array.isArray(d.items)?d.items:[];ls('master',JSON.stringify(M))}
+ catch(e){err=e;try{M=JSON.parse(ls('master')||'[]')}catch(x){M=[]}}
+ M.sort((a,b)=>a.desc.localeCompare(b.desc,'id'));
+ if(err){st.style.color='#d32f2f';st.textContent=(M.length?'Offline, memakai '+M.length+' item tersimpan. ':'Gagal memuat daftar item: ')+(err.message||err)+' (ketuk di sini untuk coba lagi)';
+  toast((M.length?'Offline, memakai daftar item tersimpan. ':'Gagal memuat daftar item: ')+(err.message||err),12000)}
+ else if(!M.length){st.style.color='#d32f2f';st.textContent='Daftar item kosong. Di spreadsheet jalankan menu Stock Opname > Import master (atau fungsi importMaster di Apps Script). Ketuk di sini untuk coba lagi.'}
+ else st.textContent=M.length+' item dimuat.'}
+$('mst').onclick=loadMaster;loadMaster();
+function showDD(){const q=$('q').value.trim().toLowerCase();
+ if(!M.length){$('dd').innerHTML='<div class="m">Daftar item belum dimuat. Lihat pesan di bawah kolom ini.</div>';$('dd').style.display='block';return}
+ const r=M.filter(i=>!q||(i.kode+' '+i.desc).toLowerCase().includes(q)).slice(0,150);
  $('dd').innerHTML=r.map(i=>`<div data-n="${M.indexOf(i)}"><b>${i.desc}</b><br><small>${i.kode} - ${i.kat} - ${i.uom}</small></div>`).join('')||'<div class="m">Item tidak ditemukan</div>';$('dd').style.display='block'}
 $('q').onfocus=showDD;$('q').oninput=showDD;
 $('dd').onclick=e=>{const d=e.target.closest('div[data-n]');if(d)sel(M[+d.dataset.n],'MANUAL')};
@@ -77,7 +93,7 @@ function sel(i,v){cur=i;via=v||'MANUAL';$('dd').style.display='none';$('q').valu
 function pick(raw){raw=String(raw).trim();let t=raw,kat='';const mk=raw.match(/[?&]k=([^&#]+)/);
  if(mk){try{t=decodeURIComponent(mk[1])}catch(e){t=mk[1]}const mc=raw.match(/[?&]c=([A-Za-z])/);if(mc)kat=KATC[mc[1].toUpperCase()]||''}
  const tl=t.toLowerCase(),r=M.filter(i=>i.kode.toLowerCase()===tl&&(!kat||i.kat===kat));
- if(!r.length)return toast('Kode "'+t+'" tidak ada di master');
+ if(!r.length)return toast(M.length?'Kode "'+t+'" tidak ada di master':'Daftar item belum dimuat, jadi kode "'+t+'" belum bisa dicocokkan.',5000);
  if(r.length>1){$('q').value=t;showDD();return toast('Kode ada di '+r.length+' kategori, pilih salah satu')}
  sel(r[0],'SCAN')}
 /* ---- kamera ---- */
@@ -117,7 +133,7 @@ $('save').onclick=async()=>{
   toast('Tersimpan: '+cur.kode+' = '+fmt(qty)+' '+cur.uom+(r.n>1?' (menggantikan hitungan sebelumnya)':''));
   $('i-tot').textContent='Hitungan terakhir item ini: '+fmt(r.total)+' '+cur.uom+' (hitungan ke-'+r.n+')';$('qty').value='';recent();
   if($('auto').checked)setTimeout(()=>{if(!qr)$('cam').click()},700)}
- catch(e){toast('Gagal: '+(e.message||e),5000)}busy=false;$('save').textContent='Simpan hitungan'};
+ catch(e){toast('Gagal: '+(e.message||e),6000)}busy=false;$('save').textContent='Simpan hitungan'};
 async function recent(){const pt=$('pt').value.trim();if(!pt)return;try{const r=await api('recent',{so:$('so').value.trim(),petugas:pt});
  $('rec').innerHTML=r.items.map(x=>`<tr><td>${x.t}</td><td>${x.kode}</td><td class="n">${fmt(x.qty)}</td><td>${x.aktif?'<span class="b SESUAI">dipakai</span>':'<span class="m">diganti</span>'}</td><td><button class="g" onclick="vd('${x.id}')">Batal</button></td></tr>`).join('')||'<tr><td class="m">Belum ada hitungan.</td></tr>'}catch(e){}}
 async function vd(id){if(!confirm('Batalkan hitungan ini?'))return;try{await api('void',{id:id});toast('Dibatalkan');recent()}catch(e){toast(e.message||e)}}
